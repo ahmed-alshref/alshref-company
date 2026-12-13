@@ -9,6 +9,7 @@
 
 import http from 'node:http';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ import { LABELS, createModel, predict, train, serialize, deserialize } from './p
 import { parseWhatsApp } from './public/parse.js';
 import { SEEDS } from './public/seeds.js';
 import { EMPLOYEES, DEPARTMENTS } from './public/org.js';
-import { handle as collabHandle } from './collab.js';
+import { handle as collabHandle, aggregates } from './collab.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -304,6 +305,38 @@ async function api(req, res, url) {
       .join('\n');
     res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8' });
     return res.end(lines);
+  }
+
+  // What the phone apps read in the background. Aggregates only, token in a header.
+  if (url === '/api/app/state' && req.method === 'GET') {
+    const token = process.env.APP_TOKEN;
+    const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) return json(res, 404, { error: 'not configured' });
+    const a = Buffer.from(given);
+    const b = Buffer.from(token);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return json(res, 401, { error: 'unauthorized' });
+    const agg = aggregates();
+    return json(res, 200, {
+      updatedAt: new Date().toISOString(),
+      model: db.lastTrain,
+      totals: { labelled: agg.totalLabelled || 0, corrections: (db.corrections || []).length },
+      categories: agg.categories || [],
+      conversations: (agg.conversations || []).map((c) => ({ name: c.name, total: c.total })),
+    });
+  }
+
+  // Corrections the phone made while offline: text stays on the device, only the
+  // label counts come up, so the server can show how the model is being steered.
+  if (url === '/api/app/corrections' && req.method === 'POST') {
+    const token = process.env.APP_TOKEN;
+    const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) return json(res, 404, { error: 'not configured' });
+    if (given !== token) return json(res, 401, { error: 'unauthorized' });
+    const body = await readBody(req);
+    const counts = Array.isArray(body.counts) ? body.counts.slice(0, 64).map(Number) : [];
+    db.appCounts = { at: new Date().toISOString(), counts };
+    persist();
+    return json(res, 200, { stored: counts.length });
   }
 
   if (url === '/api/messages' && req.method === 'GET') {
