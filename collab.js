@@ -77,7 +77,7 @@ export function aggregates() {
   } catch {
     return { ready: false };
   }
-  const perCategory = taxonomy.map((t, i) => ({ id: i, name: t.name, count: 0, share: 0 }));
+  const perCategory = taxonomy.map((t, i) => ({ id: i, name: t.name, meaning: t.meaning || '', needsReview: Boolean(t.needs_review), count: 0, share: 0 }));
   const perConversation = new Map();
   for (const l of labels) {
     if (perCategory[l.label]) perCategory[l.label].count++;
