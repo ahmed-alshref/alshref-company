@@ -16,6 +16,7 @@ import { LABELS, createModel, predict, train, serialize, deserialize } from './p
 import { parseWhatsApp } from './public/parse.js';
 import { SEEDS } from './public/seeds.js';
 import { EMPLOYEES, DEPARTMENTS } from './public/org.js';
+import { handle as collabHandle } from './collab.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -348,6 +349,7 @@ if (!db.weights) {
 http.createServer(async (req, res) => {
   const url = (req.url || '/').split('?')[0];
   try {
+    if (url.startsWith('/collab') && collabHandle(req, res, url)) return;
     if (url.startsWith('/api/')) return await api(req, res, url);
     return await serveStatic(req, res, url);
   } catch (err) {
