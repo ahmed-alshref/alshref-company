@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شركة الشريف | Alshref AI Company</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#111823; --panel2:#16202e; --line:#22303f;
+    --text:#e8eef6; --muted:#8ea0b5; --accent:#37d39b; --accent2:#4aa8ff;
+    --warn:#f0b357; --bad:#ef6a6a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.6}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#101822,#0b0f14);flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;font-weight:700}
+  header .sub{color:var(--muted);font-size:13px}
+  .badge{margin-inline-start:auto;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .badge.live{color:var(--accent);border-color:#1d5c46;background:#0e2a21}
+  .badge.local{color:var(--accent2);border-color:#1d3f5c;background:#0d2131}
+  nav{display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--panel)}
+  nav button{background:transparent;border:1px solid transparent;color:var(--muted);padding:8px 14px;border-radius:9px;
+    cursor:pointer;font-size:14px;font-family:inherit}
+  nav button.active{color:var(--text);background:var(--panel2);border-color:var(--line)}
+  main{padding:20px;max-width:1080px;margin:0 auto}
+  section{display:none}
+  section.active{display:block}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .card .role{color:var(--muted);font-size:13px;min-height:38px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .pill.ok{color:var(--accent);border-color:#1d5c46}
+  .pill.need{color:var(--warn);border-color:#5c4a1d}
+  .pill.bad{color:var(--bad);border-color:#5c1d1d}
+  button.primary{background:var(--accent);color:#04231a;border:0;padding:9px 16px;border-radius:9px;cursor:pointer;
+    font-weight:700;font-family:inherit;font-size:14px}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:9px;
+    cursor:pointer;font-family:inherit;font-size:14px}
+  button.ghost:hover{border-color:#3a4d63}
+  textarea,input[type=text]{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:10px;font-family:inherit;font-size:14px;resize:vertical}
+  label.lbl{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+  .chatlog{display:flex;flex-direction:column;gap:10px;margin:14px 0;max-height:52vh;overflow:auto;padding-inline-end:4px}
+  .msg{padding:10px 12px;border-radius:12px;max-width:88%;white-space:pre-wrap;word-break:break-word}
+  .msg.me{align-self:flex-start;background:#14324a;border:1px solid #1d4a6b}
+  .msg.bot{align-self:flex-end;background:var(--panel);border:1px solid var(--line)}
+  .msg .meta{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+  .bars{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .bar{display:grid;grid-template-columns:130px 1fr 48px;gap:10px;align-items:center;font-size:13px}
+  .bar .track{background:#0e1620;border:1px solid var(--line);border-radius:6px;height:14px;overflow:hidden}
+  .bar .fill{height:100%;background:linear-gradient(90deg,#2a7f63,#37d39b)}
+  .stat{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+  .stat div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:120px}
+  .stat b{display:block;font-size:20px}
+  .stat span{color:var(--muted);font-size:12px}
+  .example{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .example p{margin:0 0 10px}
+  .labels{display:flex;gap:6px;flex-wrap:wrap}
+  .labels button{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
+    color:var(--text);cursor:pointer;font-family:inherit}
+  .labels button:hover{border-color:var(--accent)}
+  .muted{color:var(--muted)}
+  code{background:#0e1620;border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:13px}
+  ul{padding-inline-start:20px}
+  .note{border-inline-start:3px solid var(--accent2);padding:8px 12px;background:#0d2131;border-radius:8px;margin:12px 0;font-size:14px}
+  .file{background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer}
+  .file input{display:none}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>شركة الشريف</h1>
+    <div class="sub">موظفين من إيجنتس ونماذج ذكاء اصطناعي — كله مربوط ببعضه</div>
+  </div>
+  <div class="badge" id="mode">بيتحمّل…</div>
+</header>
+
+<nav>
+  <button class="active" data-tab="dash">لوحة الشركة</button>
+  <button data-tab="chat">الشات</button>
+  <button data-tab="train">تدريب الإيجنت</button>
+  <button data-tab="connect">الربط والسيرفر</button>
+</nav>
+
+<main>
+  <section id="dash" class="active">
+    <div class="stat" id="stats"></div>
+    <h2 style="font-size:16px">الموظفين</h2>
+    <div class="grid" id="roster"></div>
+    <div class="note">كل موظف مربوط بمزوّد واحد. اللي مكتوب عليه «محتاج مفتاح» مش هيشتغل غير لما المفتاح يتحفظ في السيرفر. محلل المشاعر شغال من غير أي مفتاح لأنه نفس النموذج الصغير بتاع التطبيق.</div>
+  </section>
+
+  <section id="chat">
+    <label class="lbl" for="employee">الموظف اللي هيرد</label>
+    <select id="employee" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit"></select>
+    <div class="chatlog" id="chatlog"></div>
+    <textarea id="msg" rows="3" placeholder="اكتب رسالة… (مثال: عامل ايه النهاردة، وحشتني)"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="send">ابعت</button>
+      <button class="ghost" id="clear">امسح الشات</button>
+    </div>
+  </section>
+
+  <section id="train">
+    <div class="file" id="drop">
+      <input type="file" id="file" accept=".txt,text/plain">
+      <div><b>ارفع ملف شات واتساب (.txt)</b></div>
+      <div class="muted">بيتقرأ في المتصفح نفسه، والأرقام بتتشال قبل أي حاجة</div>
+    </div>
+    <div class="stat" id="filestats"></div>
+    <div id="dist"></div>
+
+    <h2 style="font-size:16px">أقل ١٥ رسالة واثق فيها</h2>
+    <p class="muted" style="margin-top:-6px">صحّح اللي غلط. كل تصحيح بيتحول لمثال تدريب وبيتحفظ.</p>
+    <div id="examples"></div>
+
+    <div class="row" style="margin:16px 0">
+      <button class="primary" id="trainBtn">درّب النموذج</button>
+      <button class="ghost" id="exportBtn">نزّل الأوزان (JSON)</button>
+      <button class="ghost" id="jsonlBtn">نزّل البيانات (JSONL)</button>
+    </div>
+    <div class="stat" id="trainstats"></div>
+    <div id="trainnote"></div>
+  </section>
+
+  <section id="connect">
+    <h2 style="font-size:16px">حالة المفاتيح</h2>
+    <div id="providers"></div>
+    <div class="note">المفاتيح متخزنة في السيرفر (متغيرات بيئة) ومش بتظهر في الصفحة ولا في المتصفح. الصفحة دي بتقرأ الحالة فقط: موجود ولا مش موجود.</div>
+
+    <h2 style="font-size:16px">السيرفر</h2>
+    <ul>
+      <li>الموقع شغال لوحده في المتصفح (زي ما هو مفتوح دلوقتي) — الشات مع محلل المشاعر والتدريب شغالين من غير سيرفر.</li>
+      <li>عشان باقي الموظفين (النماذج الكبيرة) يردوا، لازم السيرفر يشتغل بمفاتيحهم: <code>node server.js</code>.</li>
+      <li>السيرفر ملف واحد بلا أي مكتبات خارجية، وبينشر على أي VPS أو Render أو Fly أو Cloudflare Containers.</li>
+    </ul>
+    <h2 style="font-size:16px">اللي محتاجينه منك عشان يبقى فيه سيرفر</h2>
+    <ul>
+      <li>سيرفر (VPS) أو حساب استضافة، وبيانات الدخول بتاعته.</li>
+      <li>دومين (اختياري) — لو عايز العنوان يبقى باسمك.</li>
+      <li>المفاتيح: بتتاخد من حسابك على كل مزوّد، ومش محتاجة منك حاجة غير الموافقة وقت التسجيل.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>شركة الشريف — نسخة أولى شغالة. النموذج بيتدرب على الجهاز/المتصفح، مفيش حاجة بتطلع لحد.</footer>
+
+<script type="module">
+import { LABELS, LABEL_NOTES, predict, train, serialize, deserialize, createModel } from './net.js';
+import { parseWhatsApp } from './parse.js';
+import { SEEDS } from './seeds.js';
+
+const $ = (s) => document.querySelector(s);
+const store = {
+  key: 'alshref-company-v1',
+  read() { try { return JSON.parse(localStorage.getItem(this.key) || '{}'); } catch { return {}; } },
+  write(v) { localStorage.setItem(this.key, JSON.stringify(v)); },
+};
+let state = Object.assign({
+  corrections: [], parsed: [], roster: [], providers: [], chat: [], modelWeights: null, lastTrain: null,
+}, store.read());
+const save = () => store.write(state);
+
+let api = null;         // '/api' when a server answers, otherwise null
+let model = createModel();
+
+// ---------- boot ----------
+async function boot() {
+  try {
+    const r = await fetch('/api/health', { headers: { accept: 'application/json' } });
+    if (r.ok) {
+      const j = await r.json();
+      api = '/api';
+      state.roster = j.roster || [];
+      state.providers = j.providers || [];
+      $('#mode').textContent = 'متصل بالسيرفر';
+      $('#mode').className = 'badge live';
+    }
+  } catch {}
+  if (!api) {
+    state.roster = [
+      { id: 'analyst', name: 'محلل المشاعر', role: 'يصنّف كل رسالة لواحد من الستة بتوع تطبيقك', provider: 'local', model: 'char-trigram + 32 hidden', ready: true },
+      { id: 'chief', name: 'مدير المكتب', role: 'يوزّع الشغل على باقي الموظفين', provider: 'router', model: 'قواعد محلية', ready: true },
+      { id: 'writer', name: 'الكاتب', role: 'يكتب الردود والنصوص', provider: 'gemini', model: 'Gemini Flash', ready: false },
+      { id: 'researcher', name: 'الباحث', role: 'قراءة وتلخيص', provider: 'groq', model: 'Llama', ready: false },
+    ];
+    state.providers = state.roster.filter(r => !['local', 'router'].includes(r.provider))
+      .map(r => ({ id: r.provider, configured: false }));
+    $('#mode').textContent = 'وضع المتصفح';
+    $('#mode').className = 'badge local';
+  }
+  if (state.modelWeights) {
+    try { model = deserialize(state.modelWeights); } catch {}
+  } else {
+    // first visit: train on the seeds so the analyst is useful right away
+    const warm = train(examples(), { epochs: 40, lr: 0.4, holdout: 0.2, model: createModel() });
+    model = warm.model;
+    state.modelWeights = serialize(model);
+    state.lastTrain = {
+      trainAccuracy: warm.trainAccuracy, holdoutAccuracy: warm.holdoutAccuracy,
+      trainSize: warm.trainSize, holdoutSize: warm.holdoutSize, at: new Date().toISOString(),
+    };
+    save();
+  }
+  renderRoster(); renderStats(); renderProviders(); renderExamples(); renderTrainStats();
+  $('#employee').innerHTML = state.roster
+    .map(r => `<option value="${r.id}">${r.name} — ${r.provider}${r.ready ? '' : ' (محتاج مفتاح)'}</option>`).join('');
+}
+
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === b.dataset.tab));
+});
+
+// ---------- dashboard ----------
+function renderStats() {
+  const ex = examples();
+  $('#stats').innerHTML = `
+    <div><b>${state.roster.length}</b><span>موظف</span></div>
+    <div><b>${state.providers.filter(p => p.configured).length}/${state.providers.length}</b><span>مزوّد متوصل</span></div>
+    <div><b>${state.parsed.length}</b><span>رسالة متقرأة</span></div>
+    <div><b>${ex.length}</b><span>مثال تدريب</span></div>`;
+}
+function renderRoster() {
+  $('#roster').innerHTML = state.roster.map(r => `
+    <div class="card">
+      <h3>${r.name}</h3>
+      <div class="role">${r.role || ''}</div>
+      <div class="row">
+        <span class="pill">${r.provider}</span>
+        <span class="pill ${r.ready ? 'ok' : 'need'}">${r.ready ? 'جاهز' : 'محتاج مفتاح'}</span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:8px">${r.model || ''}</div>
+    </div>`).join('');
+}
+function renderProviders() {
+  $('#providers').innerHTML = state.providers.length ? state.providers.map(p => `
+    <div class="card" style="margin-bottom:8px">
+      <div class="row"><b>${p.id}</b>
+        <span class="pill ${p.configured ? 'ok' : 'need'}">${p.configured ? 'المفتاح محفوظ' : 'محتاج مفتاح'}</span>
+      </div>
+      ${p.model ? `<div class="muted" style="font-size:12px">${p.model}</div>` : ''}
+    </div>`).join('') : '<p class="muted">مفيش مزوّدين مسجلين.</p>';
+}
+
+// ---------- chat ----------
+function addMsg(role, text, meta) {
+  state.chat.push({ role, text, meta });
+  save(); renderChat();
+}
+function renderChat() {
+  const box = $('#chatlog');
+  box.innerHTML = state.chat.map(m => `
+    <div class="msg ${m.role === 'user' ? 'me' : 'bot'}">${escapeHtml(m.text)}
+      ${m.meta ? `<span class="meta">${escapeHtml(m.meta)}</span>` : ''}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+$('#send').onclick = async () => {
+  const text = $('#msg').value.trim();
+  if (!text) return;
+  const employee = $('#employee').value;
+  $('#msg').value = '';
+  addMsg('user', text, '');
+  const p = predict(model, text);
+  const localAnswer = [
+    `صنّفت رسالتك: ${p.label} (ثقة ${(p.confidence * 100).toFixed(0)}%).`,
+    `معنى التصنيف: ${LABEL_NOTES[p.label]}.`,
+    state.providers.some(x => x.configured)
+      ? 'لو عايز رد من النموذج الكبير، اختار موظف متوصل من القائمة.'
+      : 'باقي الموظفين محتاجين مفاتيح النماذج، وبعد ما تتحفظ هيردوا هنا.',
+  ].join('\n');
+  if (api) {
+    try {
+      const r = await fetch(api + '/chat', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ employee, message: text }),
+      });
+      const j = await r.json();
+      addMsg('bot', j.reply || localAnswer, j.meta || '');
+    } catch { addMsg('bot', localAnswer, 'محلي'); }
+  } else {
+    addMsg('bot', localAnswer, 'محلل المشاعر · محلي');
+  }
+};
+$('#clear').onclick = () => { state.chat = []; save(); renderChat(); };
+
+// ---------- training ----------
+function examples() {
+  return SEEDS.concat(state.corrections).map(e => ({ text: e.text, label: e.label }));
+}
+
+$('#drop').onclick = () => $('#file').click();
+$('#file').onchange = async (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const text = await f.text();
+  const { messages, stats } = parseWhatsApp(text);
+  state.parsed = messages.slice(0, 5000);
+  save();
+  $('#filestats').innerHTML = `
+    <div><b>${stats.total}</b><span>رسالة</span></div>
+    <div><b>${stats.dropped}</b><span>اتشالت (ميديا/أرقام)</span></div>
+    <div><b>${stats.authors.length}</b><span>مشارك</span></div>`;
+  renderDistribution(); renderExamples(); renderStats();
+  $('#drop').querySelector('div').innerHTML = '<b>' + escapeHtml(f.name) + '</b>';
+};
+
+function renderDistribution() {
+  if (!state.parsed.length) { $('#dist').innerHTML = ''; return; }
+  const counts = LABELS.map(() => 0);
+  for (const m of state.parsed) counts[predict(model, m.text).index]++;
+  const max = Math.max(...counts, 1);
+  $('#dist').innerHTML = `<h2 style="font-size:16px">توزيع الرسائل على الستة</h2>
+    <div class="bars">${LABELS.map((l, i) => `
+      <div class="bar"><span>${l}</span>
+        <div class="track"><div class="fill" style="width:${(counts[i] / max * 100).toFixed(1)}%"></div></div>
+        <span class="muted">${counts[i]}</span></div>`).join('')}</div>`;
+}
+
+function renderExamples() {
+  if (!state.parsed.length) {
+    $('#examples').innerHTML = '<p class="muted">ارفع ملف شات الأول.</p>';
+    return;
+  }
+  const scored = state.parsed.map(m => ({ m, p: predict(model, m.text) }))
+    .sort((a, b) => a.p.confidence - b.p.confidence).slice(0, 15);
+  $('#examples').innerHTML = scored.map(({ m, p }, idx) => `
+    <div class="example">
+      <p>${escapeHtml(m.text.slice(0, 220))}</p>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">
+        النموذج شايفها: ${p.label} · ثقة ${(p.confidence * 100).toFixed(0)}%
+      </div>
+      <div class="labels">${LABELS.map((l, i) => `<button data-i="${idx}" data-label="${i}">${l}</button>`).join('')}</div>
+    </div>`).join('');
+  $('#examples').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const item = scored[Number(b.dataset.i)];
+    state.corrections.push({ text: item.m.text, label: Number(b.dataset.label) });
+    save(); renderExamples(); renderStats();
+    if (api) fetch(api + '/dataset', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ examples: [{ text: item.m.text, label: Number(b.dataset.label) }] }),
+    }).catch(() => {});
+  });
+}
+
+$('#trainBtn').onclick = () => {
+  const ex = examples();
+  if (ex.length < 12) { $('#trainnote').textContent = 'محتاج ١٢ مثال على الأقل.'; return; }
+  const result = train(ex, { epochs: 40, lr: 0.4, holdout: 0.2, model: createModel() });
+  model = result.model;
+  state.modelWeights = serialize(model);
+  state.lastTrain = {
+    trainAccuracy: result.trainAccuracy, holdoutAccuracy: result.holdoutAccuracy,
+    trainSize: result.trainSize, holdoutSize: result.holdoutSize, at: new Date().toISOString(),
+  };
+  save(); renderTrainStats(); renderDistribution(); renderExamples();
+};
+function renderTrainStats() {
+  const t = state.lastTrain;
+  $('#trainstats').innerHTML = t ? `
+    <div><b>${(t.trainAccuracy * 100).toFixed(0)}%</b><span>دقة على التدريب (${t.trainSize})</span></div>
+    <div><b>${(t.holdoutAccuracy * 100).toFixed(0)}%</b><span>دقة على المحجوز (${t.holdoutSize})</span></div>
+    <div><b>${state.corrections.length}</b><span>تصحيح منك</span></div>` : '';
+  $('#trainnote').textContent = t
+    ? 'الدقة على المحجوز هي الرقم اللي يهم. صحّح أمثلة أكتر وهيطلع.'
+    : 'لسه ما درّبناش. ارفع شات واضغط درّب.';
+}
+
+function download(name, text, type = 'application/json') {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#exportBtn').onclick = () => {
+  const payload = state.modelWeights || serialize(model);
+  download('emotion-net-weights.json', JSON.stringify(payload, null, 1));
+};
+$('#jsonlBtn').onclick = () => {
+  const lines = examples().map(e => JSON.stringify({ text: e.text, label: LABELS[e.label], label_id: e.label }))
+    .join('\n');
+  download('emotion-dataset.jsonl', lines, 'application/x-ndjson');
+};
+
+boot();
+</script>
+</body>
+</html>
