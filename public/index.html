@@ -153,7 +153,7 @@
 <footer>شركة الشريف — نسخة أولى شغالة. النموذج بيتدرب على الجهاز/المتصفح، مفيش حاجة بتطلع لحد.</footer>
 
 <script type="module">
-import { LABELS, LABEL_NOTES, predict, train, serialize, deserialize, createModel } from './net.js';
+import { LABELS, LABEL_NOTES, predict, train, accuracy, serialize, deserialize, createModel } from './net.js';
 import { parseWhatsApp } from './parse.js';
 import { SEEDS } from './seeds.js';
 
@@ -392,24 +392,40 @@ function renderExamples() {
 $('#trainBtn').onclick = () => {
   const ex = examples();
   if (ex.length < 12) { $('#trainnote').textContent = 'محتاج ١٢ مثال على الأقل.'; return; }
-  const result = train(ex, { epochs: 40, lr: 0.4, holdout: 0.2, model: createModel() });
+  // 5-fold cross-validation: the number below is on examples the fold never saw,
+  // so it is not the flattering training accuracy.
+  const K = 5;
+  let cv = 0, folds = 0;
+  for (let k = 0; k < K; k++) {
+    const hold = ex.filter((_, i) => i % K === k);
+    const fit = ex.filter((_, i) => i % K !== k);
+    if (!hold.length || fit.length < 6) continue;
+    const fold = train(fit, { epochs: 40, lr: 0.4, holdout: 0, model: createModel() });
+    cv += accuracy(fold.model, hold);
+    folds++;
+  }
+  const result = train(ex, { epochs: 40, lr: 0.4, holdout: 0, model: createModel() });
   model = result.model;
   state.modelWeights = serialize(model);
   state.lastTrain = {
-    trainAccuracy: result.trainAccuracy, holdoutAccuracy: result.holdoutAccuracy,
-    trainSize: result.trainSize, holdoutSize: result.holdoutSize, at: new Date().toISOString(),
+    crossValidated: folds ? cv / folds : null,
+    folds,
+    examples: ex.length,
+    at: new Date().toISOString(),
   };
   save(); renderTrainStats(); renderDistribution(); renderExamples();
 };
 function renderTrainStats() {
   const t = state.lastTrain;
-  $('#trainstats').innerHTML = t ? `
-    <div><b>${(t.trainAccuracy * 100).toFixed(0)}%</b><span>دقة على التدريب (${t.trainSize})</span></div>
-    <div><b>${(t.holdoutAccuracy * 100).toFixed(0)}%</b><span>دقة على المحجوز (${t.holdoutSize})</span></div>
-    <div><b>${state.corrections.length}</b><span>تصحيح منك</span></div>` : '';
-  $('#trainnote').textContent = t
-    ? 'الدقة على المحجوز هي الرقم اللي يهم. صحّح أمثلة أكتر وهيطلع.'
-    : 'لسه ما درّبناش. ارفع شات واضغط درّب.';
+  if (!t) { $('#trainstats').innerHTML = ''; $('#trainnote').textContent = 'لسه ما درّبناش. ارفع شات واضغط درّب.'; return; }
+  const cv = t.crossValidated;
+  $('#trainstats').innerHTML = `
+    <div><b>${cv === null || cv === undefined ? '—' : (cv * 100).toFixed(0) + '%'}</b><span>دقة على أمثلة ما شافهاش (${t.folds || 0} دورات)</span></div>
+    <div><b>${t.examples}</b><span>مثال تدريب</span></div>
+    <div><b>${state.corrections.length}</b><span>تصحيح منك</span></div>`;
+  $('#trainnote').textContent = cv === null || cv === undefined
+    ? 'محتاج أمثلة أكتر عشان نقدر نقيس.'
+    : 'الرقم ده على أمثلة محجوزة، مش على اللي اتدرب عليه. الصدفة في ستة تصنيفات = ١٦٪.';
 }
 
 function download(name, text, type = 'application/json') {
