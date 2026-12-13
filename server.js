@@ -52,10 +52,10 @@ let model = createModel();
 // ---------- providers ----------
 const PROVIDERS = [
   { id: 'gemini', env: 'GEMINI_API_KEY', label: 'Google AI Studio (Gemini)', kind: 'gemini' },
-  { id: 'groq', env: 'GROQ_API_KEY', label: 'Groq', kind: 'openai', base: 'https://api.groq.com/openai/v1', fallbackModel: 'llama-3.3-70b-versatile' },
-  { id: 'mistral', env: 'MISTRAL_API_KEY', label: 'Mistral', kind: 'openai', base: 'https://api.mistral.ai/v1', fallbackModel: 'mistral-small-latest' },
-  { id: 'openrouter', env: 'OPENROUTER_API_KEY', label: 'OpenRouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', fallbackModel: 'openrouter/auto' },
-  { id: 'huggingface', env: 'HF_TOKEN', label: 'Hugging Face', kind: 'openai', base: 'https://router.huggingface.co/v1', fallbackModel: 'meta-llama/Llama-3.1-8B-Instruct' },
+  { id: 'groq', env: 'GROQ_API_KEY', modelEnv: 'GROQ_MODEL', label: 'Groq', kind: 'openai', base: 'https://api.groq.com/openai/v1', fallbackModel: 'llama-3.3-70b-versatile' },
+  { id: 'mistral', env: 'MISTRAL_API_KEY', modelEnv: 'MISTRAL_MODEL', label: 'Mistral', kind: 'openai', base: 'https://api.mistral.ai/v1', fallbackModel: 'mistral-small-latest' },
+  { id: 'openrouter', env: 'OPENROUTER_API_KEY', modelEnv: 'OPENROUTER_MODEL', label: 'OpenRouter', kind: 'openai', base: 'https://openrouter.ai/api/v1', fallbackModel: 'openrouter/auto' },
+  { id: 'huggingface', env: 'HF_TOKEN', modelEnv: 'HF_MODEL', label: 'Hugging Face', kind: 'openai', base: 'https://router.huggingface.co/v1', fallbackModel: 'meta-llama/Llama-3.1-8B-Instruct' },
   { id: 'cohere', env: 'COHERE_API_KEY', label: 'Cohere', kind: 'cohere' },
 ];
 
@@ -74,68 +74,125 @@ const rosterWithStatus = () => ROSTER.map((r) => {
   return { ...r, ready: p ? providerReady(p) : true, model: r.model || p?.label || '' };
 });
 
+const T = (ms) => AbortSignal.timeout(ms);
 const SYSTEM_PROMPT = 'أنت موظف في شركة صغيرة اسمها شركة الشريف. رد بالمصري، قصير ومفيد.';
 
-async function pickModel(provider) {
-  const key = process.env[provider.env];
-  if (provider.kind === 'gemini') {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${key}`);
-    if (!r.ok) throw new Error('gemini list models: ' + r.status);
-    const j = await r.json();
-    const usable = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'));
-    const flash = usable.find((m) => /flash/i.test(m.name) && !/thinking|exp|preview/i.test(m.name)) || usable[0];
-    if (!flash) throw new Error('gemini: no generateContent model');
-    return flash.name.replace(/^models\//, '');
+function versionOf(name) {
+  const m = /gemini-(\d+(?:\.\d+)?)-flash/.exec(name);
+  return m ? Number(m[1]) : 0;
+}
+
+// Gemini retires model names for new keys, so never hard-code one: ask the API
+// what this key can use and try the newest stable text models first.
+async function geminiCandidates(key) {
+  const out = [];
+  if (process.env.GEMINI_MODEL) out.push(process.env.GEMINI_MODEL);
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+    headers: { 'x-goog-api-key': key },
+  });
+  if (!r.ok) throw new Error('gemini list models: ' + r.status);
+  const j = await r.json();
+  const usable = (j.models || [])
+    .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map((m) => m.name.replace(/^models\//, ''))
+    .filter((n) => !/image|tts|transcribe|lyria|computer-use|robotics|nano-banana|antigravity|deep-research|tts|preview/.test(n));
+  const textModels = usable.filter((n) => /^gemini-.*flash/.test(n));
+  const notLite = textModels.filter((n) => !/lite/.test(n)).sort((a, b) => versionOf(b) - versionOf(a));
+  const lite = textModels.filter((n) => /lite/.test(n)).sort((a, b) => versionOf(b) - versionOf(a));
+  // lite models answer in under a second; the big ones can stall for 20s+
+  for (const c of ['gemini-flash-lite-latest', ...lite, 'gemini-flash-latest', ...notLite, ...usable]) {
+    if (!out.includes(c)) out.push(c);
   }
-  return provider.fallbackModel;
+  return out.slice(0, 5);
+}
+
+async function openaiCandidates(provider, key) {
+  const out = [];
+  if (process.env[provider.modelEnv]) out.push(process.env[provider.modelEnv]);
+  if (provider.fallbackModel) out.push(provider.fallbackModel);
+  try {
+    const r = await fetch(`${provider.base}/models`, { headers: { authorization: `Bearer ${key}` }, signal: T(15000) });
+    if (r.ok) {
+      const j = await r.json();
+      const ids = (j.data || j.models || []).map((m) => m.id || m.name).filter(Boolean);
+      for (const id of ids.slice(0, 40)) if (!out.includes(id)) out.push(id);
+    }
+  } catch {}
+  return out.slice(0, 4);
 }
 
 async function callProvider(provider, message) {
   const key = process.env[provider.env];
   if (!key) throw new Error('no key');
-  const modelName = await pickModel(provider);
 
   if (provider.kind === 'gemini') {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${key}`,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: 'user', parts: [{ text: message }] }],
-        }),
-      },
-    );
-    if (!r.ok) throw new Error('gemini ' + r.status + ' ' + (await r.text()).slice(0, 200));
-    const j = await r.json();
-    const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text).join('');
-    return { text: text || '(رد فاضي)', model: modelName };
+    const candidates = await geminiCandidates(key);
+    let lastErr = '';
+    for (const modelName of candidates) {
+      let r;
+      try {
+        r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+          signal: T(12000),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts: [{ text: message }] }],
+            generationConfig: { maxOutputTokens: 800 },
+          }),
+        },
+      );
+      } catch (err) {
+        lastErr = 'gemini ' + modelName + ' timed out';
+        continue;
+      }
+      if (r.ok) {
+        const j = await r.json();
+        const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text).join('');
+        return { text: text || '(رد فاضي)', model: modelName };
+      }
+      lastErr = 'gemini ' + r.status + ' ' + (await r.text()).slice(0, 160);
+      // 429/503 = this model is busy or retired for this key: try the next one
+      if (![400, 404, 429, 500, 502, 503].includes(r.status)) throw new Error(lastErr);
+    }
+    throw new Error(lastErr || 'gemini: no usable model');
   }
 
   if (provider.kind === 'cohere') {
     const r = await fetch('https://api.cohere.com/v1/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model: 'command-r7b-12-2024', message }),
+      signal: T(45000),
+      body: JSON.stringify({ model: process.env.COHERE_MODEL || 'command-a-03-2025', message }),
     });
     if (!r.ok) throw new Error('cohere ' + r.status + ' ' + (await r.text()).slice(0, 200));
     const j = await r.json();
-    return { text: j.text || '(رد فاضي)', model: 'command-r7b' };
+    return { text: j.text || '(رد فاضي)', model: process.env.COHERE_MODEL || 'command-a-03-2025' };
   }
 
-  const r = await fetch(`${provider.base}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: modelName,
-      messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: message }],
-      max_tokens: 800,
-    }),
-  });
-  if (!r.ok) throw new Error(provider.id + ' ' + r.status + ' ' + (await r.text()).slice(0, 200));
-  const j = await r.json();
-  return { text: j.choices?.[0]?.message?.content || '(رد فاضي)', model: modelName };
+  const candidates = await openaiCandidates(provider, key);
+  let lastErr = '';
+  for (const modelName of candidates) {
+    const r = await fetch(`${provider.base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      signal: T(45000),
+      body: JSON.stringify({
+        model: modelName,
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, { role: 'user', content: message }],
+        max_tokens: 800,
+      }),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      return { text: j.choices?.[0]?.message?.content || '(رد فاضي)', model: modelName };
+    }
+    lastErr = provider.id + ' ' + r.status + ' ' + (await r.text()).slice(0, 160);
+    if (r.status !== 404 && r.status !== 400) throw new Error(lastErr);
+  }
+  throw new Error(lastErr || provider.id + ': no usable model');
 }
 
 // ---------- http ----------

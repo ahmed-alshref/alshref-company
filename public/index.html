@@ -109,11 +109,12 @@
 
   <section id="train">
     <div class="file" id="drop">
-      <input type="file" id="file" accept=".txt,text/plain">
-      <div><b>ارفع ملف شات واتساب (.txt)</b></div>
+      <input type="file" id="file" accept=".txt,text/plain" multiple>
+      <div><b>ارفع ملفات شات واتساب (.txt) — واحد أو أكتر</b></div>
       <div class="muted">بيتقرأ في المتصفح نفسه، والأرقام بتتشال قبل أي حاجة</div>
     </div>
     <div class="stat" id="filestats"></div>
+    <div id="conversations"></div>
     <div id="dist"></div>
 
     <h2 style="font-size:16px">أقل ١٥ رسالة واثق فيها</h2>
@@ -163,8 +164,9 @@ const store = {
   write(v) { localStorage.setItem(this.key, JSON.stringify(v)); },
 };
 let state = Object.assign({
-  corrections: [], parsed: [], roster: [], providers: [], chat: [], modelWeights: null, lastTrain: null,
+  corrections: [], parsed: [], conversations: [], roster: [], providers: [], chat: [], modelWeights: null, lastTrain: null,
 }, store.read());
+if (!Array.isArray(state.conversations)) state.conversations = [];
 const save = () => store.write(state);
 
 let api = null;         // '/api' when a server answers, otherwise null
@@ -208,7 +210,7 @@ async function boot() {
     };
     save();
   }
-  renderRoster(); renderStats(); renderProviders(); renderExamples(); renderTrainStats();
+  renderRoster(); renderStats(); renderProviders(); renderConversations(); renderExamples(); renderTrainStats();
   $('#employee').innerHTML = state.roster
     .map(r => `<option value="${r.id}">${r.name} — ${r.provider}${r.ready ? '' : ' (محتاج مفتاح)'}</option>`).join('');
 }
@@ -302,19 +304,52 @@ function examples() {
 
 $('#drop').onclick = () => $('#file').click();
 $('#file').onchange = async (ev) => {
-  const f = ev.target.files[0];
-  if (!f) return;
-  const text = await f.text();
-  const { messages, stats } = parseWhatsApp(text);
-  state.parsed = messages.slice(0, 5000);
+  const files = Array.from(ev.target.files || []);
+  if (!files.length) return;
+  state.conversations = [];
+  const all = [];
+  for (const f of files) {
+    const text = await f.text();
+    const { messages, stats } = parseWhatsApp(text);
+    const counts = LABELS.map(() => 0);
+    const examples = LABELS.map(() => []);
+    for (const m of messages) {
+      const p = predict(model, m.text);
+      counts[p.index]++;
+      if (p.confidence >= 0.7 && examples[p.index].length < 3 && m.text.length > 6) {
+        examples[p.index].push({ text: m.text.slice(0, 160), confidence: p.confidence });
+      }
+    }
+    state.conversations.push({
+      name: f.name.replace(/^دردشة في واتساب مع\s*/, '').replace(/-\w{8}\.txt$/, '').replace(/\.txt$/, ''),
+      stats, counts, examples,
+    });
+    all.push(...messages);
+  }
+  state.parsed = all.slice(-20000);
   save();
+  renderConversations(); renderDistribution(); renderExamples(); renderStats();
   $('#filestats').innerHTML = `
-    <div><b>${stats.total}</b><span>رسالة</span></div>
-    <div><b>${stats.dropped}</b><span>اتشالت (ميديا/أرقام)</span></div>
-    <div><b>${stats.authors.length}</b><span>مشارك</span></div>`;
-  renderDistribution(); renderExamples(); renderStats();
-  $('#drop').querySelector('div').innerHTML = '<b>' + escapeHtml(f.name) + '</b>';
+    <div><b>${state.conversations.length}</b><span>محادثة</span></div>
+    <div><b>${state.parsed.length}</b><span>رسالة</span></div>
+    <div><b>${state.conversations.reduce((a, c) => a + (c.stats.media || 0), 0)}</b><span>ميديا اتشالت</span></div>`;
 };
+
+function renderConversations() {
+  const box = $('#conversations');
+  if (!box) return;
+  if (!state.conversations.length) { box.innerHTML = ''; return; }
+  const rows = state.conversations.map((c) => {
+    const dist = c.counts.map((n, i) => `<span class="pill">${LABELS[i]} ${n}</span>`).join(' ');
+    return `<div class="card" style="margin-bottom:8px">
+      <div class="row"><b>${escapeHtml(c.name)}</b>
+        <span class="muted">${c.stats.total} رسالة من ${c.stats.parsedLines} سطر</span></div>
+      <div class="muted" style="font-size:12px;margin:6px 0">ميديا ${c.stats.media} · رسائل نظام ${c.stats.system} · سطور مش مفهومة ${c.stats.unmatched || 0}</div>
+      <div class="row">${dist}</div>
+    </div>`;
+  }).join('');
+  box.innerHTML = `<h2 style="font-size:16px">محادثة بمحادثة</h2>${rows}`;
+}
 
 function renderDistribution() {
   if (!state.parsed.length) { $('#dist').innerHTML = ''; return; }
