@@ -46,29 +46,35 @@ for (const file of files) {
 }
 
 // ---------- training ----------
-// Honest split: the holdout seeds are never used to fit the baseline that makes
-// the pseudo-labels, so the accuracy below is not contaminated by them.
-const holdout = SEEDS.filter((_, i) => i % 5 === 0);
-const fitSet = SEEDS.filter((_, i) => i % 5 !== 0);
-const baseline = train(fitSet, { epochs: 40, lr: 0.4, holdout: 0.0 });
-const baselineHoldout = accuracy(baseline.model, holdout);
-
-// Pseudo-label the corpus with the seed model, keep only confident guesses,
-// then retrain and see whether held-out accuracy on the seeds actually improves.
-const CONF = 0.8;
-const pseudo = [];
-const confidence = new Array(6).fill(0);
-let belowHalf = 0;
-for (const text of corpus) {
-  const p = predict(baseline.model, text);
-  confidence[p.index]++;
-  if (p.confidence < 0.5) belowHalf++;
-  if (p.confidence >= CONF) pseudo.push({ text, label: p.index });
+// Honest evaluation: 5-fold cross-validation over the seeds, so no held-out
+// example is ever used to fit the model that is scored on it. Pseudo-labelling
+// the corpus is measured too, and dropped when it does not help.
+const K = 5;
+let cvSeeds = 0;
+let cvPseudo = 0;
+for (let k = 0; k < K; k++) {
+  const holdout = SEEDS.filter((_, i) => i % K === k);
+  const fit = SEEDS.filter((_, i) => i % K !== k);
+  const fold = train(fit, { epochs: 40, lr: 0.4, holdout: 0 });
+  cvSeeds += accuracy(fold.model, holdout);
+  const pseudoFold = [];
+  for (const text of corpus) {
+    const p = predict(fold.model, text);
+    if (p.confidence >= 0.8) pseudoFold.push({ text, label: p.index });
+  }
+  const capped = pseudoFold.slice(0, fit.length * 20);
+  const semi = train(fit.concat(capped), { epochs: 40, lr: 0.4, holdout: 0 });
+  cvPseudo += accuracy(semi.model, holdout);
 }
-const cap = Math.min(pseudo.length, fitSet.length * 20);
-const pseudoUsed = pseudo.slice(0, cap);
-const semi = train(fitSet.concat(pseudoUsed), { epochs: 40, lr: 0.4, holdout: 0.0 });
-const semiHoldout = accuracy(semi.model, holdout);
+const baselineHoldout = cvSeeds / K;
+const semiHoldout = cvPseudo / K;
+const usePseudo = semiHoldout > baselineHoldout;
+const finalSet = usePseudo ? SEEDS.concat(pseudo.slice(0, SEEDS.length * 20)) : SEEDS;
+const semi = train(finalSet, { epochs: 40, lr: 0.4, holdout: 0 });
+
+// how sure the final model is on his own text
+let belowHalf = 0;
+for (const text of corpus) if (predict(semi.model, text).confidence < 0.5) belowHalf++;
 
 // ---------- per-conversation breakdown ----------
 const perConversation = conversations.map((c) => {
@@ -106,16 +112,16 @@ const report = {
     messages: perConversation.reduce((a, c) => a + c.kept, 0),
     parsedLines: perConversation.reduce((a, c) => a + c.parsed, 0),
     uniqueForTraining: corpus.length,
-    pseudoLabelled: pseudoUsed.length,
+    pseudoLabelled: usePseudo ? finalSet.length - SEEDS.length : 0,
     belowHalfConfidence: belowHalf,
   },
   labels: LABELS,
   model: {
     baselineHoldout, semiHoldout,
-    holdoutSize: holdout.length,
-    fitSize: fitSet.length,
-    baselineTrain: accuracy(baseline.model, fitSet),
-    semiTrain: accuracy(semi.model, fitSet),
+    folds: K,
+    pseudoHelped: usePseudo,
+    finalTrainingSet: finalSet.length,
+    baselineTrain: accuracy(semi.model, finalSet),
     pseudoThreshold: CONF,
   },
 };
@@ -128,8 +134,9 @@ fs.writeFileSync('data/weights.json', JSON.stringify(serialize(semi.model)));
 const pct = (x) => (x === null ? 'n/a' : (x * 100).toFixed(1) + '%');
 console.log('files:', report.totals.files, '| messages kept:', report.totals.messages,
   '| parsed lines:', report.totals.parsedLines, '| unique for training:', report.totals.uniqueForTraining);
-console.log('holdout (seeds never used for pseudo-labelling):', pct(baselineHoldout), '-> +pseudo', pct(semiHoldout),
-  '| pseudo used', pseudoUsed.length, '| messages under 50% confidence', belowHalf,
+console.log('5-fold holdout: seeds only', pct(baselineHoldout), '-> +pseudo', pct(semiHoldout),
+  '| pseudo kept:', usePseudo, '| chance 16.7%',
+  '| messages under 50% confidence', belowHalf,
   '(' + ((belowHalf / Math.max(1, corpus.length)) * 100).toFixed(0) + '%)');
 console.log('');
 console.log('per conversation:');

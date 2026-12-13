@@ -35,7 +35,7 @@ const b = predict(round, samples[0][0]).probs;
 assert.ok(Math.abs(a[0] - b[0]) < 1e-3, 'weights survive the round trip');
 
 assert.equal(LABELS.length, 6);
-console.log('parse ok:', parsed.stats.total, 'messages,', parsed.stats.dropped, 'dropped');
+console.log('parse ok:', parsed.stats.total, 'messages,', parsed.stats.media, 'media dropped');
 console.log('train accuracy:', (result.trainAccuracy * 100).toFixed(1) + '%',
   'holdout:', (result.holdoutAccuracy * 100).toFixed(1) + '%');
 console.log('all tests passed');
