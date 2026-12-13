@@ -92,7 +92,12 @@
   <section id="dash" class="active">
     <div class="stat" id="stats"></div>
     <h2 style="font-size:16px">الموظفين</h2>
-    <div class="grid" id="roster"></div>
+    <div class="row" style="margin-bottom:12px">
+      <input type="text" id="search" placeholder="دوّر على موظف أو وظيفة…" style="max-width:340px">
+      <select id="deptFilter" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font-family:inherit"></select>
+      <span class="muted" id="rosterCount" style="font-size:13px"></span>
+    </div>
+    <div id="roster"></div>
     <div class="note">كل موظف مربوط بمزوّد واحد. اللي مكتوب عليه «محتاج مفتاح» مش هيشتغل غير لما المفتاح يتحفظ في السيرفر. محلل المشاعر شغال من غير أي مفتاح لأنه نفس النموذج الصغير بتاع التطبيق.</div>
   </section>
 
@@ -156,6 +161,7 @@
 import { LABELS, LABEL_NOTES, predict, train, accuracy, serialize, deserialize, createModel } from './net.js';
 import { parseWhatsApp } from './parse.js';
 import { SEEDS } from './seeds.js';
+import { DEPARTMENTS, EMPLOYEES } from './org.js';
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -186,12 +192,11 @@ async function boot() {
     }
   } catch {}
   if (!api) {
-    state.roster = [
-      { id: 'analyst', name: 'محلل المشاعر', role: 'يصنّف كل رسالة لواحد من الستة بتوع تطبيقك', provider: 'local', model: 'char-trigram + 32 hidden', ready: true },
-      { id: 'chief', name: 'مدير المكتب', role: 'يوزّع الشغل على باقي الموظفين', provider: 'router', model: 'قواعد محلية', ready: true },
-      { id: 'writer', name: 'الكاتب', role: 'يكتب الردود والنصوص', provider: 'gemini', model: 'Gemini Flash', ready: false },
-      { id: 'researcher', name: 'الباحث', role: 'قراءة وتلخيص', provider: 'groq', model: 'Llama', ready: false },
-    ];
+    state.roster = EMPLOYEES.map((e) => ({
+      ...e,
+      ready: e.provider === 'local' || e.provider === 'router',
+      model: e.model,
+    }));
     state.providers = state.roster.filter(r => !['local', 'router'].includes(r.provider))
       .map(r => ({ id: r.provider, configured: false }));
     $('#mode').textContent = 'وضع المتصفح';
@@ -211,8 +216,17 @@ async function boot() {
     save();
   }
   renderRoster(); renderStats(); renderProviders(); renderConversations(); renderExamples(); renderTrainStats();
-  $('#employee').innerHTML = state.roster
-    .map(r => `<option value="${r.id}">${r.name} — ${r.provider}${r.ready ? '' : ' (محتاج مفتاح)'}</option>`).join('');
+  $('#deptFilter').innerHTML = '<option value="all">كل الأقسام</option>' +
+    DEPARTMENTS.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+  $('#deptFilter').onchange = renderRoster;
+  $('#search').oninput = renderRoster;
+  $('#employee').innerHTML = DEPARTMENTS.map((d) => {
+    const members = state.roster.filter((r) => r.dept === d.id);
+    if (!members.length) return '';
+    return `<optgroup label="${d.name}">${members
+      .map((r) => `<option value="${r.id}">${r.name} — ${r.provider}${r.ready ? '' : ' (محتاج مفتاح)'}</option>`)
+      .join('')}</optgroup>`;
+  }).join('');
 }
 
 // ---------- tabs ----------
@@ -231,17 +245,40 @@ function renderStats() {
     <div><b>${ex.length}</b><span>مثال تدريب</span></div>`;
 }
 function renderRoster() {
-  $('#roster').innerHTML = state.roster.map(r => `
+  const q = ($('#search')?.value || '').trim();
+  const dept = $('#deptFilter')?.value || 'all';
+  const list = state.roster.filter((r) =>
+    (dept === 'all' || r.dept === dept) &&
+    (!q || (r.name + ' ' + (r.title || '') + ' ' + (r.model || '')).includes(q)));
+  const groups = dept === 'all' ? DEPARTMENTS : DEPARTMENTS.filter((d) => d.id === dept);
+  const card = (r) => `
     <div class="card">
       <h3>${r.name}</h3>
-      <div class="role">${r.role || ''}</div>
+      <div class="role">${r.title || r.role || ''}</div>
       <div class="row">
         <span class="pill">${r.provider}</span>
         <span class="pill ${r.ready ? 'ok' : 'need'}">${r.ready ? 'جاهز' : 'محتاج مفتاح'}</span>
       </div>
       <div class="muted" style="font-size:12px;margin-top:8px">${r.model || ''}</div>
-    </div>`).join('');
+    </div>`;
+  $('#roster').innerHTML = groups.map((d) => {
+    const members = list.filter((r) => r.dept === d.id);
+    if (!members.length) return '';
+    const ready = members.filter((m) => m.ready).length;
+    return `<div style="margin-bottom:18px">
+      <div class="row" style="margin-bottom:8px">
+        <b>${d.name}</b>
+        <span class="pill">${members.length} موظف</span>
+        <span class="pill ${ready ? 'ok' : 'need'}">${ready} جاهز</span>
+        <span class="muted" style="font-size:12px">${d.note}</span>
+      </div>
+      <div class="grid">${members.map(card).join('')}</div>
+    </div>`;
+  }).join('') || '<p class="muted">مفيش نتايج.</p>';
+  const ready = list.filter((r) => r.ready).length;
+  $('#rosterCount').textContent = `${list.length} موظف معروض · ${ready} جاهز`;
 }
+
 function renderProviders() {
   $('#providers').innerHTML = state.providers.length ? state.providers.map(p => `
     <div class="card" style="margin-bottom:8px">

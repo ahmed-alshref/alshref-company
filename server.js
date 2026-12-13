@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { LABELS, createModel, predict, train, serialize, deserialize } from './public/net.js';
 import { parseWhatsApp } from './public/parse.js';
 import { SEEDS } from './public/seeds.js';
+import { EMPLOYEES, DEPARTMENTS } from './public/org.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -59,19 +60,13 @@ const PROVIDERS = [
   { id: 'cohere', env: 'COHERE_API_KEY', label: 'Cohere', kind: 'cohere' },
 ];
 
-const ROSTER = [
-  { id: 'analyst', name: 'محلل المشاعر', role: 'يصنّف كل رسالة لواحد من الستة بتوع تطبيقك', provider: 'local', model: 'char-trigram + 32 hidden' },
-  { id: 'chief', name: 'مدير المكتب', role: 'يوزّع الشغل على باقي الموظفين', provider: 'router', model: 'قواعد محلية' },
-  { id: 'writer', name: 'الكاتب', role: 'يكتب الردود والنصوص', provider: 'gemini' },
-  { id: 'researcher', name: 'الباحث', role: 'قراءة وتلخيص', provider: 'groq' },
-  { id: 'planner', name: 'المنظّم', role: 'ترتيب مهام ومتابعة', provider: 'mistral' },
-  { id: 'reviewer', name: 'المراجع', role: 'مراجعة وتدقيق', provider: 'openrouter' },
-];
+const ROSTER = EMPLOYEES;
 
 const providerReady = (p) => Boolean(process.env[p.env]);
 const rosterWithStatus = () => ROSTER.map((r) => {
   const p = PROVIDERS.find((x) => x.id === r.provider);
-  return { ...r, ready: p ? providerReady(p) : true, model: r.model || p?.label || '' };
+  const ready = r.provider === 'local' || r.provider === 'router' ? true : Boolean(p && providerReady(p));
+  return { ...r, role: r.title, ready, model: r.model || p?.label || '' };
 });
 
 const T = (ms) => AbortSignal.timeout(ms);
@@ -232,6 +227,7 @@ async function api(req, res, url) {
     return json(res, 200, {
       ok: true,
       roster: rosterWithStatus(),
+      departments: DEPARTMENTS,
       providers: PROVIDERS.map((p) => ({ id: p.id, label: p.label, configured: providerReady(p) })),
       model: db.lastTrain,
       labels: LABELS,
