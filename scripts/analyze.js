@@ -122,7 +122,7 @@ const report = {
     pseudoHelped: usePseudo,
     finalTrainingSet: finalSet.length,
     baselineTrain: accuracy(semi.model, finalSet),
-    pseudoThreshold: CONF,
+    pseudoThreshold: 0.8,
   },
 };
 
