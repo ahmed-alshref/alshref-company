@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النموذج المُدرَّب | شركة الشريف</title>
+<style>
+  :root{--bg:#0b0f14;--panel:#111823;--panel2:#16202e;--line:#22303f;--text:#e8eef6;--muted:#8ea0b5;
+    --accent:#37d39b;--accent2:#4aa8ff;--warn:#f0b357;--bad:#ef6a6a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.7}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#101822,#0b0f14);flex-wrap:wrap}
+  header h1{font-size:18px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  header a{margin-inline-start:auto;color:var(--accent2);text-decoration:none;font-size:13px}
+  main{padding:20px;max-width:1000px;margin:0 auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+  .hero{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+  .big{font-size:64px;font-weight:800;line-height:1;color:var(--accent);letter-spacing:-1px}
+  .big small{font-size:24px;color:var(--muted);font-weight:600}
+  .lbl{color:var(--muted);font-size:14px}
+  .kpis{display:flex;gap:24px;flex-wrap:wrap;margin-inline-start:auto}
+  .kpi{min-width:110px}
+  .kpi b{display:block;font-size:22px}
+  h2{font-size:16px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  .bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;min-width:90px}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .bar.low i{background:var(--bad)}
+  .bar.mid i{background:var(--warn)}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  input[type=text]{flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    padding:10px 12px;border-radius:9px;font-family:inherit;font-size:15px}
+  button{background:var(--accent);color:#04231a;border:0;padding:10px 16px;border-radius:9px;font-weight:700;
+    cursor:pointer;font-family:inherit;font-size:14px}
+  a.dl{display:inline-block;background:var(--accent2);color:#04121f;padding:11px 18px;border-radius:10px;
+    font-weight:700;text-decoration:none;margin-top:6px}
+  .probs{margin-top:12px;display:grid;gap:6px}
+  .prob{display:flex;gap:10px;align-items:center;font-size:13px}
+  .prob span:first-child{width:120px;color:var(--muted)}
+  .prob .bar{flex:1}
+  .note{color:var(--muted);font-size:13px}
+  ul{margin:8px 0;padding-inline-start:20px}
+  li{margin:6px 0}
+  .warn{color:var(--warn)}
+  .bad{color:var(--bad)}
+  svg{width:100%;height:220px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>النموذج المُدرَّب</h1><div class="sub">تدريب حقيقي على محادثاتك، ودقة مقاسة على رسائل ما اتدربش عليها</div></div>
+  <a href="../">رجوع للشركة</a>
+</header>
+<main>
+  <div class="card">
+    <div class="hero">
+      <div>
+        <div class="big" id="top1">—<small>٪</small></div>
+        <div class="lbl">التصنيف الأول صح في</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b id="k-msg">—</b><span class="lbl">رسالة اتقرأت</span></div>
+        <div class="kpi"><b id="k-lab">—</b><span class="lbl">رسالة اتسمّت بإيد</span></div>
+        <div class="kpi"><b id="k-top3">—</b><span class="lbl">الصح في أول ٣ احتمالات</span></div>
+        <div class="kpi"><b id="k-cat">٦</b><span class="lbl">تصنيفات</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>مسار التدريب</h2>
+    <div id="chart"></div>
+    <div class="note" id="chartnote"></div>
+  </div>
+
+  <div class="card">
+    <h2>الدقة لكل تصنيف</h2>
+    <table id="tbl"><thead><tr><th>التصنيف</th><th>من كل ١٠٠ رسالة</th><th>بيمسك منها</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="note">الرقم مقاس على ١٬٧٠٠ رسالة من محادثاتك، اتسمّت واحدة واحدة، وكل رسالة اتحسبت على نموذج ما شافهاش. التقسيم ٥ لفّات.</p>
+  </div>
+
+  <div class="card">
+    <h2>جرّبه هنا</h2>
+    <div class="row"><input type="text" id="q" placeholder="اكتب جملة بالمصري…"><button id="go">صنّف</button></div>
+    <div class="probs" id="out"></div>
+    <p class="note">نفس النموذج اللي في الحزمة، شغال هنا في المتصفح من نفس ملف الأوزان.</p>
+  </div>
+
+  <div class="card">
+    <h2>نزّل الحزمة</h2>
+    <p class="note">الأوزان + كود Kotlin + README بالعربي. شغالة على الجهاز، من غير سيرفر ومن غير إنترنت.</p>
+    <a class="dl" href="./alshref-emotion-model.zip" download>alshref-emotion-model.zip</a>
+    <a class="dl" href="./emotion-model.json" download style="background:var(--panel2);color:var(--text);border:1px solid var(--line)">الأوزان لوحدها (JSON)</a>
+  </div>
+
+  <div class="card">
+    <h2>اللي النموذج ما يعرفوش</h2>
+    <ul>
+      <li><b class="bad">الاعتذار والخلاف ضعيفين.</b> عندك ١٩ رسالة اعتذار و٢٤ رسالة خلاف في العينة، وده قليل إن النموذج يتعلم منهم.</li>
+      <li><b class="warn">الهزار بيدخل مع العتاب.</b> النموذج بيمسك ١٨٪ من الهزار. السخرية محتاجة أمثلة أكتر.</li>
+      <li><b>الرسالة لوحدها.</b> «ايوه» و«ماشي» ملهاش مشاعر، وبتتحسب محايد. أي كلام عن العلاقة محتاج تجميع على المحادثة.</li>
+      <li><b>١٤ تصنيف مش شغالين.</b> جربناهم: ٥٠٪، والرسايل المحايدة لوحدها ٤٩٪. الستة اللي فوق هم اللي بيشتغلوا.</li>
+      <li><b>مفيش فهم للنفي.</b> «مش زعلان» و«زعلان» بيتشابهوا.</li>
+    </ul>
+  </div>
+
+  <p class="note">الصفحة دي فيها أرقام بس. مفيش نص رسالة واحدة من محادثاتك، ولا اسم حد.</p>
+</main>
+<script type="module">
+import { loadModel, classify } from './emotion-net.js';
+const ar = (n) => Number(n).toLocaleString('ar-EG');
+const run = await (await fetch('./run.json')).json();
+const pctAr = (v) => (v*100).toLocaleString('ar-EG',{maximumFractionDigits:1}) + '٪';
+document.getElementById('top1').innerHTML = pctAr(run.final.top1).replace('٪','<small>٪</small>');
+document.getElementById('k-msg').textContent = ar(run.corpus.messagesKept);
+document.getElementById('k-lab').textContent = ar(run.labelled.total);
+document.getElementById('k-top3').textContent = pctAr(run.final.top3);
+document.getElementById('k-cat').textContent = ar(run.categories.length);
+
+// chart
+const h = run.history, W = 900, H = 220, pad = 28;
+const maxE = h[h.length-1].epoch, minA = 0.4, maxA = 1.0;
+const x = (e) => pad + (e / maxE) * (W - pad*2);
+const y = (a) => H - pad - ((a - minA) / (maxA - minA)) * (H - pad*2);
+const path = h.map((p,i) => `${i?'L':'M'}${x(p.epoch).toFixed(1)},${y(p.holdout).toFixed(1)}`).join(' ');
+const maxL = Math.max(...h.map(p=>p.loss));
+const yl = (l) => H - pad - (l / maxL) * (H - pad*2);
+const pathL = h.map((p,i) => `${i?'L':'M'}${x(p.epoch).toFixed(1)},${yl(p.loss).toFixed(1)}`).join(' ');
+document.getElementById('chart').innerHTML = `
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  <line x1="${pad}" y1="${y(0.5)}" x2="${W-pad}" y2="${y(0.5)}" stroke="#22303f" stroke-dasharray="4 4"/>
+  <text x="${pad+4}" y="${y(0.5)-6}" fill="#8ea0b5" font-size="12">٥٠٪ (لو قال «محايد» على طول)</text>
+  <path d="${pathL}" fill="none" stroke="#4aa8ff" stroke-width="2" opacity="0.55"/>
+  <path d="${path}" fill="none" stroke="#37d39b" stroke-width="3"/>
+  ${h.map(p=>`<circle cx="${x(p.epoch)}" cy="${y(p.holdout)}" r="3" fill="#37d39b"/>`).join('')}
+</svg>`;
+document.getElementById('chartnote').textContent =
+  `الأخضر: الدقة على رسائل مش في التدريب (${ar(h[0].epoch)} لفّة ← ${ar(h[h.length-1].epoch)}). الأزرق: الخطأ في التدريب. آخر نقطة ${pctAr(h[h.length-1].holdout)}.`;
+
+const tbody = document.querySelector('#tbl tbody');
+run.categories.forEach((c, i) => {
+  const [n, rec] = run.final.per_class[String(i)];
+  const pct = Math.round(rec*100);
+  const cls = pct < 25 ? 'low' : pct < 45 ? 'mid' : '';
+  tbody.insertAdjacentHTML('beforeend', `<tr><td>${c.name}</td><td>${ar(n)}</td><td>${ar(pct)}٪</td>
+    <td><div class="bar ${cls}"><i style="width:${pct}%"></i></div></td></tr>`);
+});
+
+const model = await loadModel('./emotion-model.json');
+const out = document.getElementById('out');
+function show(text) {
+  if (!text.trim()) return;
+  const p = classify(model, text);
+  out.innerHTML = model.labels.map((l, i) => {
+    const v = Math.round(p.probs[i]*100);
+    return `<div class="prob"><span>${l}</span><div class="bar ${i===p.index?'':'low'}"><i style="width:${v}%"></i></div><span>${ar(v)}٪</span></div>`;
+  }).join('');
+}
+document.getElementById('go').onclick = () => show(document.getElementById('q').value);
+document.getElementById('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') show(e.target.value); });
+</script>
+</body>
+</html>
