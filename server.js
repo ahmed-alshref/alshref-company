@@ -387,6 +387,16 @@ await loadStore();
 // Free hosts give no persistent disk: data/ is wiped on every restart. If the
 // owner supplied the private dataset as a compressed env var, restore it here so
 // the aggregates survive a spin-down without anyone re-uploading anything.
+const SECRET_DATASET = '/etc/secrets/gemini-labels.json';
+if (!fs.existsSync(path.join(DATA, 'gemini-labels.json')) && fs.existsSync(SECRET_DATASET)) {
+  try {
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.copyFileSync(SECRET_DATASET, path.join(DATA, 'gemini-labels.json'));
+    console.log('restored the private dataset from the secret file');
+  } catch (err) {
+    console.error('could not copy the secret dataset:', String(err.message));
+  }
+}
 if (process.env.DATASET_B64 && !fs.existsSync(path.join(DATA, 'gemini-labels.json'))) {
   try {
     const raw = zlib.gunzipSync(Buffer.from(process.env.DATASET_B64, 'base64'));
