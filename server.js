@@ -10,6 +10,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -382,6 +383,20 @@ async function serveStatic(req, res, url) {
 }
 
 await loadStore();
+
+// Free hosts give no persistent disk: data/ is wiped on every restart. If the
+// owner supplied the private dataset as a compressed env var, restore it here so
+// the aggregates survive a spin-down without anyone re-uploading anything.
+if (process.env.DATASET_B64 && !fs.existsSync(path.join(DATA, 'gemini-labels.json'))) {
+  try {
+    const raw = zlib.gunzipSync(Buffer.from(process.env.DATASET_B64, 'base64'));
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.writeFileSync(path.join(DATA, 'gemini-labels.json'), raw);
+    console.log('restored the private dataset from DATASET_B64:', JSON.parse(raw.toString()).labels.length, 'labels');
+  } catch (err) {
+    console.error('could not restore DATASET_B64:', String(err.message));
+  }
+}
 
 // First boot with no saved weights: train on the seeds so the analyst is useful
 // from the first request instead of answering from random weights.
