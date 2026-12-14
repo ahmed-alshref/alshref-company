@@ -1,0 +1,205 @@
+{
+ "generatedAt": "2026-12-14",
+ "corpus": {
+  "files": 10,
+  "messagesParsed": 82436,
+  "messagesKept": 74715,
+  "uniqueTexts": 56149
+ },
+ "labelled": {
+  "total": 1700,
+  "method": "hand-labelled, sampled at random across all ten exports"
+ },
+ "training": {
+  "epochs": 80,
+  "lr": 0.02,
+  "batch": 128,
+  "holdout": 340,
+  "features": "hashed word + char 3-5 grams, 32768 buckets"
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "loss": 1.7489,
+   "holdout": 0.4912
+  },
+  {
+   "epoch": 4,
+   "loss": 1.5403,
+   "holdout": 0.5382
+  },
+  {
+   "epoch": 8,
+   "loss": 1.2963,
+   "holdout": 0.55
+  },
+  {
+   "epoch": 12,
+   "loss": 1.098,
+   "holdout": 0.55
+  },
+  {
+   "epoch": 16,
+   "loss": 0.926,
+   "holdout": 0.5559
+  },
+  {
+   "epoch": 20,
+   "loss": 0.7963,
+   "holdout": 0.5559
+  },
+  {
+   "epoch": 24,
+   "loss": 0.69,
+   "holdout": 0.5676
+  },
+  {
+   "epoch": 28,
+   "loss": 0.6055,
+   "holdout": 0.5588
+  },
+  {
+   "epoch": 32,
+   "loss": 0.5376,
+   "holdout": 0.5618
+  },
+  {
+   "epoch": 36,
+   "loss": 0.4808,
+   "holdout": 0.5588
+  },
+  {
+   "epoch": 40,
+   "loss": 0.4352,
+   "holdout": 0.5559
+  },
+  {
+   "epoch": 44,
+   "loss": 0.3926,
+   "holdout": 0.5618
+  },
+  {
+   "epoch": 48,
+   "loss": 0.3585,
+   "holdout": 0.5618
+  },
+  {
+   "epoch": 52,
+   "loss": 0.3305,
+   "holdout": 0.5618
+  },
+  {
+   "epoch": 56,
+   "loss": 0.3014,
+   "holdout": 0.5618
+  },
+  {
+   "epoch": 60,
+   "loss": 0.28,
+   "holdout": 0.5647
+  },
+  {
+   "epoch": 64,
+   "loss": 0.2597,
+   "holdout": 0.5706
+  },
+  {
+   "epoch": 68,
+   "loss": 0.2418,
+   "holdout": 0.5706
+  },
+  {
+   "epoch": 72,
+   "loss": 0.2262,
+   "holdout": 0.5735
+  },
+  {
+   "epoch": 76,
+   "loss": 0.2112,
+   "holdout": 0.5706
+  },
+  {
+   "epoch": 80,
+   "loss": 0.1989,
+   "holdout": 0.5706
+  }
+ ],
+ "final": {
+  "top1": 0.5924,
+  "top3": 0.9047,
+  "per_class": {
+   "0": [
+    935,
+    0.714
+   ],
+   "1": [
+    388,
+    0.613
+   ],
+   "2": [
+    197,
+    0.355
+   ],
+   "3": [
+    19,
+    0.105
+   ],
+   "4": [
+    137,
+    0.175
+   ],
+   "5": [
+    24,
+    0.208
+   ]
+  },
+  "coverage": [
+   [
+    0.4,
+    0.781,
+    0.647
+   ],
+   [
+    0.5,
+    0.561,
+    0.692
+   ],
+   [
+    0.6,
+    0.38,
+    0.752
+   ],
+   [
+    0.7,
+    0.242,
+    0.786
+   ]
+  ]
+ },
+ "categories": [
+  {
+   "name": "محايد",
+   "en": "neutral"
+  },
+  {
+   "name": "مودة/اهتمام",
+   "en": "affection"
+  },
+  {
+   "name": "عتاب/ضيق",
+   "en": "reproach"
+  },
+  {
+   "name": "اعتذار/مصالحة",
+   "en": "apology"
+  },
+  {
+   "name": "هزار",
+   "en": "joking"
+  },
+  {
+   "name": "خلاف/توتر",
+   "en": "conflict"
+  }
+ ]
+}
