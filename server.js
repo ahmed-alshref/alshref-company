@@ -310,7 +310,7 @@ async function api(req, res, url) {
 
   // What the phone apps read in the background. Aggregates only, token in a header.
   if (url === '/api/app/state' && req.method === 'GET') {
-    const token = process.env.APP_TOKEN;
+    const token = tokenFrom('APP_TOKEN');
     const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return json(res, 404, { error: 'not configured' });
     const a = Buffer.from(given);
@@ -329,7 +329,7 @@ async function api(req, res, url) {
   // Corrections the phone made while offline: text stays on the device, only the
   // label counts come up, so the server can show how the model is being steered.
   if (url === '/api/app/corrections' && req.method === 'POST') {
-    const token = process.env.APP_TOKEN;
+    const token = tokenFrom('APP_TOKEN');
     const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (!token) return json(res, 404, { error: 'not configured' });
     if (given !== token) return json(res, 401, { error: 'unauthorized' });
@@ -343,7 +343,7 @@ async function api(req, res, url) {
   // Uploading the private analysis to a hosted server. Aggregates need the label
   // file; it is never committed, so the owner pushes it once behind ADMIN_TOKEN.
   if (url === '/api/admin/dataset' && req.method === 'POST') {
-    const token = process.env.ADMIN_TOKEN;
+    const token = tokenFrom('ADMIN_TOKEN');
     if (!token) return json(res, 404, { error: 'not configured' });
     const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     if (given !== token) return json(res, 401, { error: 'unauthorized' });
@@ -388,6 +388,16 @@ await loadStore();
 // owner supplied the private dataset as a compressed env var, restore it here so
 // the aggregates survive a spin-down without anyone re-uploading anything.
 const SECRET_DATASET = '/etc/secrets/gemini-labels.json';
+
+// A token can live in a Render secret file or in an environment variable; the
+// file wins, because rotating it there does not need the dashboard's env editor.
+function tokenFrom(name) {
+  try {
+    const v = fs.readFileSync(`/etc/secrets/${name}.txt`, 'utf8').trim();
+    if (v) return v;
+  } catch {}
+  return process.env[name] || '';
+}
 if (!fs.existsSync(path.join(DATA, 'gemini-labels.json')) && fs.existsSync(SECRET_DATASET)) {
   try {
     fs.mkdirSync(DATA, { recursive: true });
