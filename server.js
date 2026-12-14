@@ -339,6 +339,27 @@ async function api(req, res, url) {
     return json(res, 200, { stored: counts.length });
   }
 
+  // Uploading the private analysis to a hosted server. Aggregates need the label
+  // file; it is never committed, so the owner pushes it once behind ADMIN_TOKEN.
+  if (url === '/api/admin/dataset' && req.method === 'POST') {
+    const token = process.env.ADMIN_TOKEN;
+    if (!token) return json(res, 404, { error: 'not configured' });
+    const given = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (given !== token) return json(res, 401, { error: 'unauthorized' });
+    const body = await readBody(req);
+    if (!Array.isArray(body.labels) || !Array.isArray(body.taxonomy)) {
+      return json(res, 400, { error: 'expected {taxonomy, labels}' });
+    }
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.writeFileSync(path.join(DATA, 'gemini-labels.json'), JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      taxonomy: body.taxonomy,
+      count: body.labels.length,
+      labels: body.labels,
+    }));
+    return json(res, 200, { stored: body.labels.length, categories: body.taxonomy.length });
+  }
+
   if (url === '/api/messages' && req.method === 'GET') {
     return json(res, 200, { count: db.messages.length, sample: db.messages.slice(-50) });
   }
